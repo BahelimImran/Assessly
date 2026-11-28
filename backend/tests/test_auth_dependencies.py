@@ -31,9 +31,6 @@ def test_bearer_header_token_is_accepted(token_resolves_to_alice):
     assert _principal(make_request(), creds) == ALICE
 
 
-@pytest.mark.xfail(strict=True,
-                   reason="BUG: access token accepted from ?access_token= query param, leaks into "
-                          "logs/history (auth_dependencies.py:51). SSE already uses stream tokens.")
 def test_query_param_access_token_is_rejected(token_resolves_to_alice):
     with pytest.raises(HTTPException) as exc:
         _principal(make_request("access_token=valid"))
