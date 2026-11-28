@@ -1,4 +1,5 @@
 import logging
+import math
 
 from app.services.query_intension_router.query_router_service import rule_based_router
 from app.services.query_intension_router.llm_router import llm_router
@@ -9,12 +10,13 @@ FALLBACK = {"route": "RAG", "confidence": 0.5, "reason": "fallback_default"}
 
 
 def _is_valid_route(result) -> bool:
-    return (
-        isinstance(result, dict)
-        and result.get("route") in ("RAG", "NO_RAG")
-        and isinstance(result.get("confidence"), (int, float))
-        and not isinstance(result.get("confidence"), bool)
-    )
+    if not isinstance(result, dict) or result.get("route") not in ("RAG", "NO_RAG"):
+        return False
+    conf = result.get("confidence")
+    if not isinstance(conf, (int, float)) or isinstance(conf, bool):
+        return False
+    # json.loads accepts bare NaN/Infinity, and "nan < 0.6" is False, so check the range explicitly.
+    return math.isfinite(conf) and 0 <= conf <= 1
 
 
 def hybrid_router(query: str):

@@ -36,6 +36,10 @@ def test_low_confidence_llm_falls_back_to_rag(monkeypatch):
     {"route": "MAYBE", "confidence": 0.9, "reason": "?"},      # unknown route
     {"route": "NO_RAG", "confidence": "high", "reason": "?"},  # non-numeric confidence
     ["RAG"],                                                   # JSON that isn't an object
+    {"route": "NO_RAG", "confidence": float("nan"), "reason": "?"},  # json.loads reads bare NaN
+    {"route": "NO_RAG", "confidence": float("inf"), "reason": "?"},  # json.loads reads Infinity
+    {"route": "NO_RAG", "confidence": 7, "reason": "?"},             # outside 0..1
+    {"route": "NO_RAG", "confidence": -0.9, "reason": "?"},          # outside 0..1
 ])
 def test_unusable_llm_result_falls_back_to_rag(monkeypatch, llm_result):
     monkeypatch.setattr(hr, "llm_router", lambda q: llm_result)
