@@ -1,15 +1,17 @@
+# Python (any folder)
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
 # Backend
 backend/venv/
-backend/__pycache__/
-backend/app/__pycache__/
-backend/app/api/__pycache__/
-backend/app/core/__pycache__/
-backend/app/db/__pycache__/
-backend/app/models/__pycache__/
-backend/app/services/__pycache__/
-backend/*.egg-info/
 backend/qdrant_db/
 backend/uploads/
+backend/storage/
 backend/.env
 
 #Frontend
@@ -24,3 +26,6 @@ frontend/.vscode/
 .env.development
 .env.production
 *.log
+
+# Claude Code personal settings (shared settings.json and skills stay tracked)
+.claude/settings.local.json
