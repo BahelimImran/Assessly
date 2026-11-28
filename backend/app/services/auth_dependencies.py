@@ -48,7 +48,9 @@ async def get_current_principal(
     request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> AuthPrincipal:
-    token = credentials.credentials if credentials else request.query_params.get("access_token")
+    # Bearer header only. Tokens in URLs leak into logs and browser history;
+    # SSE endpoints use short-lived stream tokens instead.
+    token = credentials.credentials if credentials else None
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
 

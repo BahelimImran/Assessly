@@ -58,7 +58,8 @@ Cover every shape the caller may receive:
 | Case | Stub returns |
 |---|---|
 | Success | `{"route": "RAG", "confidence": 0.9, "reason": "..."}` |
-| Error string (current `llm_router` behaviour) | `"The local AI model is temporarily unavailable."` |
+| Model call failed (`llm_router` returns this) | `None` |
+| Legacy error string | `"The local AI model is temporarily unavailable."` |
 | Eval failed | `None` |
 | Malformed JSON | Raise `json.JSONDecodeError` from the parse step |
 | Timeout | Raise `ModelCallTimeout` |

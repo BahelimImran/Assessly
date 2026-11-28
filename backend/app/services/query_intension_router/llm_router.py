@@ -6,7 +6,8 @@ from app.services.model_client import ModelCallError, ModelCallTimeout, post_jso
 import re
 
 
-def llm_router(query: str):
+def llm_router(query: str) -> dict | None:
+    """Returns {"route", "confidence", "reason"} from the model, or None if the call or parsing fails."""
     logger = logging.getLogger(__name__)
 
     prompt = f"""
@@ -53,13 +54,14 @@ def llm_router(query: str):
         return result #.get("response", "").strip()
         
     except ModelCallTimeout:
-        return "The local AI model took too long to respond. Please try with a shorter question or smaller document context."
+        logger.warning("Router LLM call timed out")
+        return None
     except ModelCallError as e:
-        logger.warning("LLM call failed", extra={"error": str(e)})
-        return "The local AI model is temporarily unavailable. Please try again."
+        logger.warning("Router LLM call failed", extra={"error": str(e)})
+        return None
     except Exception:
-        logger.exception("Unexpected LLM error")
-        return "The local AI model failed unexpectedly. Please try again."
+        logger.exception("Unexpected router LLM error")
+        return None
 
 def parse_llm_json(raw: str):
     # Remove markdown wrapper

@@ -833,6 +833,21 @@ def validate_grounding(answer, chunks, confidence):
     return has_source_reference
 
 
+def _eval_score(eval_result, key: str) -> float | None:
+    """A metric from ragas_evaluation as a float, or None if the eval failed (None, missing key, NaN)."""
+    try:
+        value = eval_result[key]
+    except (TypeError, KeyError, IndexError):
+        return None
+    if isinstance(value, (list, tuple)):  # newer RAGAS versions return per-row lists
+        value = value[0] if value else None
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return None if value != value else value  # NaN check
+
+
 def generate_answer(question: str, filters: dict | None = None, progress_callback=None):
     # logger.info("Generating answer")
 
@@ -908,18 +923,25 @@ def generate_answer(question: str, filters: dict | None = None, progress_callbac
                 progress_callback("Answer evaluation", "Answer evaluation in progress...")
 
             eval_result = ragas_evaluation(question, context, answer)
+            faithfulness_score = _eval_score(eval_result, "faithfulness")
+            relevancy_score = _eval_score(eval_result, "answer_relevancy")
 
-            if eval_result["faithfulness"] > 0.9 and eval_result["answer_relevancy"] > 0.8:
-                answer = answer + '\n<br> 🟢 High Confidence Answer'
-                answer = answer + '\n<br> - Fully grounded in trusted data'
-                answer = answer + '\n<br> - Directly relevant to your question'
+            # Plain-text labels: the UI renders the answer as text, not HTML.
+            if faithfulness_score is None:
+                # Evaluation failed or timed out: return the answer without a confidence label.
+                logger.warning("Answer evaluation unavailable; returning answer without confidence label")
+
+            elif faithfulness_score > 0.9 and relevancy_score is not None and relevancy_score > 0.8:
+                answer = answer + '\n\n🟢 High Confidence Answer'
+                answer = answer + '\n- Fully grounded in trusted data'
+                answer = answer + '\n- Directly relevant to your question'
                 # break
 
-            elif eval_result["faithfulness"] > 0.7:
-                answer = answer + '\n<br> 🟡 Moderate Confidence Answer'
+            elif faithfulness_score > 0.7:
+                answer = answer + '\n\n🟡 Moderate Confidence Answer'
                 # break
             else:
-                answer = answer + '\n<br> 🔴 Low Confidence Answer'
+                answer = answer + '\n\n🔴 Low Confidence Answer'
                 # break
 
     return {

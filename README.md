@@ -214,6 +214,8 @@ Every stage of both pipelines is instrumented end-to-end:
 - **Jaeger** — distributed trace visualization across the request/job lifecycle
 - **Langfuse** — LLM/AI-specific observability: prompt/response inspection, generation latency, and evaluation traces (including RAGAS scores)
 
+Langfuse is optional. Set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` (or `LANGFUSE_HOST`) in `backend/.env`, or in the shell for `docker compose`. Without keys, tracing is turned off and requests run normally.
+
 ---
 
 ## ⚡ Production-Grade Engineering
