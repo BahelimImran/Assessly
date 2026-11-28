@@ -46,16 +46,16 @@ def test_register_existing_user_with_password_is_rejected(monkeypatch, fake_sess
     assert exc.value.status_code == 409
 
 
-@pytest.mark.xfail(strict=True,
-                   reason="BUG: register_user sets a password on any existing user without one "
-                          "(account takeover; auth_service.py:147-156)")
-def test_register_cannot_claim_existing_passwordless_user(monkeypatch, fake_session_scope):
-    existing = make_user(password_hash=None, role="admin")
+@pytest.mark.parametrize("role", ["admin", "user", "guest"])
+def test_register_cannot_claim_existing_passwordless_user(monkeypatch, fake_session_scope, role):
+    existing = make_user(password_hash=None, role=role)
     monkeypatch.setattr(auth_service, "session_scope", fake_session_scope(scalar=existing))
 
     with pytest.raises(HTTPException) as exc:
         auth_service.register_user("alice", "attacker-pass-1")
     assert exc.value.status_code == 409
+    assert existing.password_hash is None
+    assert existing.role == role
 
 
 # --- access tokens ---

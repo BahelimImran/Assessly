@@ -145,15 +145,9 @@ def register_user(username: str, password: str, email: str | None = None) -> dic
     with session_scope() as session:
         existing = session.scalar(select(User).where(User.external_id == external_id))
         if existing:
-            if existing.password_hash:
-                raise HTTPException(status_code=409, detail="Username already exists.")
-
-            existing.password_hash = hash_password(password)
-            existing.email = email.strip().lower() if email else existing.email
-            existing.role = "user"
-            existing.is_active = 1
-            session.flush()
-            return user_to_dict(existing)
+            # Passwordless rows (guest login, legacy ensure_user) must not be claimable by
+            # whoever registers their username first: that would hand over their data.
+            raise HTTPException(status_code=409, detail="Username already exists.")
 
         user = User(
             external_id=external_id,
