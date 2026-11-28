@@ -33,13 +33,18 @@ def test_good_eval_returns_answer_with_citations(pipeline):
     assert result["citations"] == [{"source_file": "kyc.pdf"}]
 
 
-@pytest.mark.xfail(strict=True, raises=TypeError,
-                   reason="BUG: ragas_evaluation returns None on error and generate_answer does "
-                          "eval_result['faithfulness'] (evaluation_ragas.py:47, rag_service.py:912)")
-def test_eval_failure_still_returns_answer(pipeline):
-    pipeline.setattr(rs, "ragas_evaluation", lambda q, c, a: None)
+# --- regression: ragas_evaluation returning None crashed generate_answer ---
+
+@pytest.mark.parametrize("eval_result", [
+    None,                                                   # eval raised and returned None
+    {},                                                     # missing metrics
+    {"faithfulness": float("nan"), "answer_relevancy": 0.9},  # RAGAS NaN score
+])
+def test_eval_failure_still_returns_answer(pipeline, eval_result):
+    pipeline.setattr(rs, "ragas_evaluation", lambda q, c, a: eval_result)
     result = rs.generate_answer("What is needed?", filters=FILTERS)
-    assert result["answer"].startswith(LLM_ANSWER)
+    assert result["answer"] == LLM_ANSWER
+    assert result["citations"] == [{"source_file": "kyc.pdf"}]
 
 
 @pytest.mark.xfail(strict=True,
