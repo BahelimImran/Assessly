@@ -73,7 +73,14 @@ Note: `backend/requirements.txt` (top-level pins, used by the Dockerfile) and `b
   - The `llm_router.py` prompt and the rule router's `DOMAIN_KEYWORDS` are written for oilfield documents (and `"well"` also matches "as well").
 - **Answer generation (`generate_answer`):**
   - The verify agent and retries are not wired in.
-  - RAGAS still runs in the request path (should move offline).
+  - RAGAS still runs in the request path (should move offline), and `ragas_evaluation` reports failures with `print` instead of the logger.
+  - `feedback = None` is passed to `call_llm`, which checks `feedback != ''`, so every prompt ends with "Previous answer had issues: None…".
+  - When the model fails, `call_llm` returns a user-facing error string, which is then scored by RAGAS and shown with a confidence label.
+- **Auth (`auth_service.py`):**
+  - `hash_password` strips the password but `verify_password` doesn't, so a password with leading/trailing spaces can never log in. The 8-character check runs before stripping, so 8 spaces gives an empty password.
+  - Two signups for the same username at once return 500 (the `IntegrityError` isn't mapped to 409). Usernames are case-sensitive, so `Admin` and `admin` can both exist.
+  - Users created without a password (legacy `ensure_user` rows) can no longer claim their account through register, and there is no admin set-password route to replace that.
+- **Docker:** `requirements.txt` (used by the Dockerfile) is missing `langfuse`, `ragas` and the `opentelemetry-*` packages that are only in `requirements.lock.txt`, so the worker containers fail on import. docker-compose also doesn't pass `LANGFUSE_HOST`, although the README says it works there (only `LANGFUSE_BASE_URL` reaches the containers).
 - **Ingest:** `prepare_upload_metadata` writes Postgres rows before the active-job limit check, so a 429 leaves orphan document/upload-session rows.
 - **README:** claims guardrails, verify-agent retries and a caveated fallback that are not wired into the query path.
 - **Search filters:** the query filters `file_name` and `page` don't match the stored payload keys (`source_file`, and no page number is stored).
