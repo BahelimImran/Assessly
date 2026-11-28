@@ -77,7 +77,6 @@ Note: `backend/requirements.txt` (top-level pins, used by the Dockerfile) and `b
   - `feedback = None` is passed to `call_llm`, which checks `feedback != ''`, so every prompt ends with "Previous answer had issues: None…".
   - When the model fails, `call_llm` returns a user-facing error string, which is then scored by RAGAS and shown with a confidence label.
 - **Auth (`auth_service.py`):**
-  - `hash_password` strips the password but `verify_password` doesn't, so a password with leading/trailing spaces can never log in. The 8-character check runs before stripping, so 8 spaces gives an empty password.
   - Two signups for the same username at once return 500 (the `IntegrityError` isn't mapped to 409). Usernames are case-sensitive, so `Admin` and `admin` can both exist.
   - Users created without a password (legacy `ensure_user` rows) can no longer claim their account through register, and there is no admin set-password route to replace that.
 - **Docker:** `requirements.txt` (used by the Dockerfile) is missing `langfuse`, `ragas` and the `opentelemetry-*` packages that are only in `requirements.lock.txt`, so the worker containers fail on import. docker-compose also doesn't pass `LANGFUSE_HOST`, although the README says it works there (only `LANGFUSE_BASE_URL` reaches the containers).

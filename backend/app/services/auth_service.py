@@ -37,8 +37,8 @@ def normalize_username(username: str) -> str:
 #     return pwd_context.hash(password)
 
 def hash_password(password: str) -> str:
-    password = password.strip()
-
+    # Hash the password exactly as typed: verify_password doesn't strip, so stripping
+    # here made passwords with leading/trailing spaces impossible to log in with.
     if len(password.encode("utf-8")) > 72:
         raise HTTPException(
             status_code=400,
@@ -139,6 +139,8 @@ def register_user(username: str, password: str, email: str | None = None) -> dic
         raise HTTPException(status_code=400, detail="Username must be at least 3 characters.")
     if len(password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
+    if not password.strip():
+        raise HTTPException(status_code=400, detail="Password can't be only spaces.")
     if external_id.lower() == normalize_username(DEMO_USER_ID).lower():
         raise HTTPException(status_code=400, detail="This username is reserved.")
 
