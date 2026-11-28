@@ -29,3 +29,6 @@ frontend/.vscode/
 
 # Claude Code personal settings (shared settings.json and skills stay tracked)
 .claude/settings.local.json
+
+# Private project notes (local only, never committed)
+/docs/
