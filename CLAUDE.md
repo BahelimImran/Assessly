@@ -58,7 +58,7 @@ venv\Scripts\python -m pytest
 npm install; npm start
 ```
 
-Note: `backend/requirements.txt` (top-level pins, used by the Dockerfile) and `backend/requirements.lock.txt` (full `pip freeze`) are both saved as **UTF-16**, so grep can't read them. Decode them as utf-16. Add a new dependency to both.
+Note: `backend/requirements.txt` (top-level pins, used by the Dockerfile) and `backend/requirements.lock.txt` (full `pip freeze`) are both saved as **UTF-16**, so grep can't read them. Decode them as utf-16. Add a new dependency to both. `tests/test_requirements.py` fails if app code imports a package that `requirements.txt` doesn't list. Check new pins with `pip install --dry-run --ignore-installed -r requirements.txt` (pip doesn't check conflicts between already-installed packages, so the venv can hide them).
 
 ## Tests
 
@@ -79,7 +79,8 @@ Note: `backend/requirements.txt` (top-level pins, used by the Dockerfile) and `b
 - **Auth (`auth_service.py`):**
   - Two signups for the same username at once return 500 (the `IntegrityError` isn't mapped to 409). Usernames are case-sensitive, so `Admin` and `admin` can both exist.
   - Users created without a password (legacy `ensure_user` rows) can no longer claim their account through register, and there is no admin set-password route to replace that.
-- **Docker:** `requirements.txt` (used by the Dockerfile) is missing `langfuse`, `ragas` and the `opentelemetry-*` packages that are only in `requirements.lock.txt`, so the worker containers fail on import. docker-compose also doesn't pass `LANGFUSE_HOST`, although the README says it works there (only `LANGFUSE_BASE_URL` reaches the containers).
+- **Docker:** docker-compose doesn't pass `LANGFUSE_HOST`, although the README says it works there (only `LANGFUSE_BASE_URL` reaches the containers).
+- **requirements.txt vs lock:** `python-dotenv`, `pillow` and `pandas` are pinned to older versions in `requirements.txt` than the venv runs (see `requirements.lock.txt`), so Docker and local runs use different versions of them.
 - **Ingest:** `prepare_upload_metadata` writes Postgres rows before the active-job limit check, so a 429 leaves orphan document/upload-session rows.
 - **README:** claims guardrails, verify-agent retries and a caveated fallback that are not wired into the query path.
 - **Search filters:** the query filters `file_name` and `page` don't match the stored payload keys (`source_file`, and no page number is stored).
