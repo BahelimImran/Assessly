@@ -926,21 +926,22 @@ def generate_answer(question: str, filters: dict | None = None, progress_callbac
             faithfulness_score = _eval_score(eval_result, "faithfulness")
             relevancy_score = _eval_score(eval_result, "answer_relevancy")
 
+            # Plain-text labels: the UI renders the answer as text, not HTML.
             if faithfulness_score is None:
                 # Evaluation failed or timed out: return the answer without a confidence label.
                 logger.warning("Answer evaluation unavailable; returning answer without confidence label")
 
             elif faithfulness_score > 0.9 and relevancy_score is not None and relevancy_score > 0.8:
-                answer = answer + '\n<br> 🟢 High Confidence Answer'
-                answer = answer + '\n<br> - Fully grounded in trusted data'
-                answer = answer + '\n<br> - Directly relevant to your question'
+                answer = answer + '\n\n🟢 High Confidence Answer'
+                answer = answer + '\n- Fully grounded in trusted data'
+                answer = answer + '\n- Directly relevant to your question'
                 # break
 
             elif faithfulness_score > 0.7:
-                answer = answer + '\n<br> 🟡 Moderate Confidence Answer'
+                answer = answer + '\n\n🟡 Moderate Confidence Answer'
                 # break
             else:
-                answer = answer + '\n<br> 🔴 Low Confidence Answer'
+                answer = answer + '\n\n🔴 Low Confidence Answer'
                 # break
 
     return {

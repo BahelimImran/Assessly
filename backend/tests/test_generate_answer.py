@@ -47,11 +47,15 @@ def test_eval_failure_still_returns_answer(pipeline, eval_result):
     assert result["citations"] == [{"source_file": "kyc.pdf"}]
 
 
-@pytest.mark.xfail(strict=True,
-                   reason="BUG: '<br>' is appended to the answer but the UI renders plain text "
-                          "(rag_service.py:913-922)")
-def test_answer_contains_no_html_tags(pipeline):
-    pipeline.setattr(rs, "ragas_evaluation",
-                     lambda q, c, a: {"faithfulness": 0.95, "answer_relevancy": 0.9})
+# --- regression: '<br>' was appended but the UI renders plain text ---
+
+@pytest.mark.parametrize("scores,label", [
+    ({"faithfulness": 0.95, "answer_relevancy": 0.9}, "High Confidence Answer"),
+    ({"faithfulness": 0.8, "answer_relevancy": 0.5}, "Moderate Confidence Answer"),
+    ({"faithfulness": 0.2, "answer_relevancy": 0.9}, "Low Confidence Answer"),
+])
+def test_confidence_label_is_plain_text(pipeline, scores, label):
+    pipeline.setattr(rs, "ragas_evaluation", lambda q, c, a: scores)
     result = rs.generate_answer("What is needed?", filters=FILTERS)
     assert "<br>" not in result["answer"]
+    assert label in result["answer"]

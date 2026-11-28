@@ -124,6 +124,9 @@ body {
   margin-right: 40%;
   font-size: 16px;
 }
+.answer-text {
+  white-space: pre-wrap; /* answers are plain text; keep the model's line breaks */
+}
 
 .user {
   background: #10a37f;
